@@ -1,15 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+
 # Environment variables
 .env
 .env.*
 !.env.example
 
-# Virtual environments (Python)
-venv/
-env/
-.venv/
-
-# Cache directories
-.cache/
-cache/
-__pycache__/
-*.py[cod]
+# Deployment
+.vercel/

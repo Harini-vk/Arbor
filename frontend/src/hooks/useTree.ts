@@ -1,4 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
+
 import { treeAPI } from "../services/api";
 
 import type {
@@ -10,7 +16,8 @@ import type {
 } from "../types/tree";
 
 export function useTree() {
-  const [tree, setTree] = useState<TreeNode | null>(null);
+  const [tree, setTree] =
+    useState<TreeNode | null>(null);
 
   const [treeBefore, setTreeBefore] =
     useState<TreeNode | null>(null);
@@ -29,43 +36,83 @@ export function useTree() {
   const [error, setError] =
     useState<string | null>(null);
 
-  const busy = useRef(false);
+  const busy = useRef(true);
 
-  function applyResponse(response: TreeResponse) {
-    setTree(response.tree);
-    setTreeBefore(response.tree_before);
-    setStats(response.stats);
-    setEvents(response.events);
-    setResult(response.result);
-  }
+  // Apply backend response
+  const applyResponse = useCallback(
+    (response: TreeResponse) => {
+      setTree(response.tree);
+      setTreeBefore(response.tree_before);
+      setStats(response.stats);
+      setEvents(response.events);
+      setResult(response.result);
+    },
+    []
+  );
 
-  async function execute(
-    operation: () => Promise<TreeResponse>
-  ) {
-    if (busy.current) return;
+  // Fetch initial tree on mount
+  useEffect(() => {
+    let cancelled = false;
 
     busy.current = true;
-    setLoading(true);
-    setError(null);
 
-    try {
-      const response = await operation();
-      applyResponse(response);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong"
-      );
-    } finally {
-      busy.current = false;
-      setLoading(false);
+    async function initialize() {
+      try {
+        const response = await treeAPI.getTree();
+
+        if (!cancelled) {
+          applyResponse(response);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Something went wrong"
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          busy.current = false;
+          setLoading(false);
+        }
+      }
     }
-  }
 
-  useEffect(() => {
-    void execute(() => treeAPI.getTree());
-  }, []);
+    void initialize();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyResponse]);
+
+  // Execute user-triggered operations
+  const execute = useCallback(
+    async (
+      operation: () => Promise<TreeResponse>
+    ) => {
+      if (busy.current) return;
+
+      busy.current = true;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await operation();
+        applyResponse(response);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong"
+        );
+      } finally {
+        busy.current = false;
+        setLoading(false);
+      }
+    },
+    [applyResponse]
+  );
 
   const insert = (value: number) =>
     execute(() => treeAPI.insert(value));
