@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+.react-flow__controls {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: #0f172a;
+  color: #94a3b8;
+  fill: currentColor;
+  border-bottom: 1px solid #334155;
+}
+
+.react-flow__controls-button:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.react-flow__minimap {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-flow__minimap-mask {
+  fill: rgba(2, 6, 23, 0.65);
+}
+
+.react-flow__minimap-node {
+  fill: #10b981;
+}
+:root { color-scheme: dark; }
+body { margin: 0; background: #020617; }
+.arbor-canvas .react-flow { background: #0b1019 !important; --xy-background-color: #0b1019; }
+.arbor-canvas .react-flow__controls { box-shadow: none; }
+.arbor-canvas .react-flow__controls-button { width: 32px; height: 32px; }
+.arbor-canvas .arbor-minimap { width: 120px; height: 85px; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #34d399; outline-offset: 3px; }
+@media (max-width: 640px) { .arbor-canvas .arbor-minimap { display: none; } }
+
+.arbor-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.arbor-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.arbor-workspace { display: grid; grid-template-columns: minmax(0,1fr); min-height: 0; }
+.arbor-visual { display: flex; flex-direction: column; min-height: 0; }
+.arbor-graph { height: 420px; min-height: 0; }
+.arbor-results { height: 126px; flex-shrink: 0; overflow: auto; border-top: 1px solid #1e293b; }
+.arbor-log { flex-shrink: 0; }
+@media (min-width: 1024px) and (min-height: 600px) {
+ .arbor-shell { height: 100dvh; overflow: hidden; }
+ .arbor-workspace { grid-template-columns: 230px minmax(0,1fr); flex: 1; }
+ .arbor-sidebar { min-height: 0; overflow-y: auto; }
+ .arbor-graph { height: auto; flex: 1; }
+ .arbor-visual > :not(.arbor-graph) { flex-shrink: 0; }
+}
+
+.arbor-tree-node { will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .arbor-tree-node, .arbor-tree-node * { transition: none !important; animation: none !important; }
+}
