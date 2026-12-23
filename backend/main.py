@@ -1,8 +1,11 @@
+import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
 from trees.python_BST import BST
+from session_manager import session_manager, MAX_NODES
 
 
 # Application initialization
@@ -14,20 +17,33 @@ app = FastAPI(
 
 
 # CORS configuration
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+production_origins = os.getenv("FRONTEND_URL", "")
+
+allowed_origins.extend(
+    origin.strip()
+    for origin in production_origins.split(",")
+    if origin.strip()
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"]
 )
 
 
-# BST instance
-tree = BST()
+# Session identification
+def get_session_id(
+    x_session_id: str = Header(...)
+):
+    return x_session_id
 
 
 # Request model
@@ -36,7 +52,7 @@ class NodeRequest(BaseModel):
 
 
 # Helper functions
-def get_stats():
+def get_stats(tree: BST):
     return {
         "count": tree.count(),
         "sum": tree.sumofTree(),
@@ -47,17 +63,22 @@ def get_stats():
     }
 
 
-def build_response(result=None, events=None, before=None):
+def build_response(
+    tree: BST,
+    result=None,
+    events=None,
+    before=None
+):
     return {
         "result": result,
         "events": events if events is not None else [],
         "tree_before": before,
         "tree": tree.to_dict(),
-        "stats": get_stats()
+        "stats": get_stats(tree)
     }
 
 
-# Home endpoint
+# Home and health check endpoint
 @app.get("/")
 def home():
     return {
@@ -68,102 +89,141 @@ def home():
 
 # Get current tree
 @app.get("/tree")
-def get_tree():
-    return build_response()
+def get_tree(
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
+        return build_response(tree)
 
 
 # Insert node
 @app.post("/insert")
-def insert_node(request: NodeRequest):
-    before = tree.to_dict()
-    events = []
+def insert_node(
+    request: NodeRequest,
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
 
-    tree.insert(request.value, events)
+        if tree.count() >= MAX_NODES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Maximum {MAX_NODES} nodes allowed"
+            )
 
-    return build_response(
-        result=True,
-        events=events,
-        before=before
-    )
+        before = tree.to_dict()
+        events = []
+
+        tree.insert(request.value, events)
+
+        return build_response(
+            tree,
+            result=True,
+            events=events,
+            before=before
+        )
 
 
 # Search node
 @app.post("/search")
-def search_node(request: NodeRequest):
-    events = []
+def search_node(
+    request: NodeRequest,
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
 
-    found = tree.search(request.value, events)
+        events = []
+        found = tree.search(request.value, events)
 
-    return build_response(
-        result=found,
-        events=events
-    )
+        return build_response(
+            tree,
+            result=found,
+            events=events
+        )
 
 
 # Delete node
 @app.delete("/delete/{value}")
-def delete_node(value: int):
-    before = tree.to_dict()
-    events = []
+def delete_node(
+    value: int,
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
 
-    tree.delete(value, events)
+        before = tree.to_dict()
+        events = []
 
-    deleted = any(
-        event["type"] == "delete"
-        for event in events
-    )
+        tree.delete(value, events)
 
-    return build_response(
-        result=deleted,
-        events=events,
-        before=before
-    )
+        deleted = any(
+            event["type"] == "delete"
+            for event in events
+        )
+
+        return build_response(
+            tree,
+            result=deleted,
+            events=events,
+            before=before
+        )
 
 
 # Tree traversals
 @app.get("/traverse/{order}")
-def traverse(order: str):
-    events = []
+def traverse(
+    order: str,
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
 
-    if order == "inorder":
-        result = tree.inorder(events)
+        events = []
 
-    elif order == "preorder":
-        result = tree.preorder(events)
+        if order == "inorder":
+            result = tree.inorder(events)
 
-    elif order == "postorder":
-        result = tree.postorder(events)
+        elif order == "preorder":
+            result = tree.preorder(events)
 
-    elif order == "bfs":
-        result = tree.Bfs(events)
+        elif order == "postorder":
+            result = tree.postorder(events)
 
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid traversal order"
+        elif order == "bfs":
+            result = tree.Bfs(events)
+
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid traversal order"
+            )
+
+        return build_response(
+            tree,
+            result=result,
+            events=events
         )
-
-    return build_response(
-        result=result,
-        events=events
-    )
 
 
 # Tree statistics
 @app.get("/stats")
-def statistics():
-    return get_stats()
+def statistics(
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
+        return get_stats(tree)
 
 
 # Clear tree
 @app.delete("/clear")
-def clear_tree():
-    before = tree.to_dict()
+def clear_tree(
+    session_id: str = Depends(get_session_id)
+):
+    with session_manager.get_tree(session_id) as tree:
 
-    tree.clear()
+        before = tree.to_dict()
+        tree.clear()
 
-    return build_response(
-        result=True,
-        events=[{"type": "clear"}],
-        before=before
-    )
+        return build_response(
+            tree,
+            result=True,
+            events=[{"type": "clear"}],
+            before=before
+        )

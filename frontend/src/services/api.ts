@@ -4,9 +4,23 @@ import type {
   TraversalOrder,
 } from "../types/tree";
 
-const BASE_URL =
+const BASE_URL = (
   import.meta.env.VITE_API_URL ||
-  "http://127.0.0.1:8000";
+  "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
+
+const SESSION_KEY = "arbor-session-id";
+
+function getSessionId(): string {
+  let sessionId = sessionStorage.getItem(SESSION_KEY);
+
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, sessionId);
+  }
+
+  return sessionId;
+}
 
 async function request<T>(
   endpoint: string,
@@ -17,6 +31,7 @@ async function request<T>(
     method,
     headers: {
       "Content-Type": "application/json",
+      "X-Session-ID": getSessionId(),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
