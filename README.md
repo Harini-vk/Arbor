@@ -12,7 +12,7 @@ The idea behind Arbor is to make learning tree data structures a little easier a
 
 ## Live Demo
 
-[Launch Arbor]((https://arbor-viz.vercel.app/))
+https://arbor-viz.vercel.app/
 
 ## Features
 
@@ -45,9 +45,10 @@ The idea behind Arbor is to make learning tree data structures a little easier a
 
 
 ### Tree Operations and Execution Log
-
-<img width="1747" height="973" alt="image" src="https://github.com/user-attachments/assets/43f78004-c793-45b7-b310-77881ca36bbf" />
-
+<img width="1750" height="898" alt="image" src="https://github.com/user-attachments/assets/99d87253-7232-401a-b1dd-726dd2b29ce7" />
+<br>
+<br>
+<br>
 <img width="1752" height="905" alt="image" src="https://github.com/user-attachments/assets/d82a71e3-a0ff-44cc-ba6b-113a9617f564" />
 
 
